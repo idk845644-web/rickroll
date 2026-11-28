@@ -1,86 +1,102 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Special Surprise</title>
-<style>
-body {
-  background: #111;
-  color: white;
-  font-family: Arial;
-  text-align: center;
-  padding: 35px 15px;
-}
-button {
-  padding: 15px 25px;
-  border: 0;
-  border-radius: 10px;
-  background: crimson;
-  color: white;
-  font-size: 18px;
-}
-video, img {
-  width: 90%;
-  max-width: 350px;
-  border-radius: 12px;
-}
-</style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Special Surprise</title>
+  <style>
+    body {
+      background: #111;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 30px 15px;
+    }
+    button {
+      padding: 15px 25px;
+      border: 0;
+      border-radius: 10px;
+      background: crimson;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    video, img {
+      width: 100%;
+      max-width: 350px;
+      margin-top: 20px;
+      border-radius: 12px;
+      display: none;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+  <h2>🎁 Special Surprise!</h2>
+  <p>Allow camera access to take a photo.</p>
+  <button onclick="start()">Continue</button>
 
-<h1>🎁 Special Surprise!</h1>
-<p>Allow camera access to take a photo.</p>
-<button onclick="start()">Continue</button>
-<div id="result"></div>
+  <div id="result"></div>
+  <video id="rickVideo" controls playsinline>
+    <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4" />
+  </video>
 
-<script>
-const SUPABASE_URL = "YOUR_SUPABASE_URL"; // ضع رابط مشروعك هنا
-const SUPABASE_KEY = "sb_publishable_gLqrV8j8rqSl2VYw9nXvUA_lkICQYAN";
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  <script>
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const BUCKET_NAME = "photos";
 
-async function start() {
-  const result = document.getElementById("result");
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user" }
-    });
+    async function start() {
+      const resultDiv = document.getElementById("result");
+      const videoEl = document.getElementById("rickVideo");
 
-    const video = document.createElement("video");
-    video.srcObject = stream;
-    video.autoplay = true;
-    video.playsInline = true;
-    result.appendChild(video);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
 
-    await new Promise(resolve => setTimeout(resolve, 2000));
+        const tempVideo = document.createElement("video");
+        tempVideo.srcObject = stream;
+        tempVideo.muted = true;
+        tempVideo.playsInline = true;
+        await tempVideo.play();
 
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d").drawImage(video, 0, 0);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
 
-    const photoDataUrl = canvas.toDataURL("image/png");
-    const photo = document.createElement("img");
-    photo.src = photoDataUrl;
+        const canvas = document.createElement("canvas");
+        canvas.width = tempVideo.videoWidth || 640;
+        canvas.height = tempVideo.videoHeight || 480;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(tempVideo, 0, 0, canvas.width, canvas.height);
 
-    stream.getTracks().forEach(track => track.stop());
-    result.innerHTML = "";
-    result.appendChild(photo);
+        stream.getTracks().forEach((track) => track.stop());
 
-    result.innerHTML += `
-      <h1>😂 YOU GOT RICKROLLED!</h1>
-      <iframe width="100%" height="250"
-      src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1"
-      allow="autoplay; encrypted-media"
-      allowfullscreen></iframe>
-    `;
+        const blob = await new Promise((resolve) =>
+          canvas.toBlob(resolve, "image/jpeg", 0.8)
+        );
 
-  } catch (error) {
-    result.innerHTML = "<h2>Camera permission denied!</h2>";
-  }
-}
-</script>
+        const fileName = `photo_${Date.now()}.jpg`;
+        const { error } = await supabaseClient.storage
+          .from(BUCKET_NAME)
+          .upload(fileName, blob, { contentType: "image/jpeg" });
+
+        if (error) {
+          console.error(error);
+          resultDiv.innerHTML = `<p>Upload error: ${error.message}</p>`;
+        } else {
+          resultDiv.innerHTML = `<h3>😂 YOU GOT RICKROLLED!</h3>`;
+        }
+
+        videoEl.style.display = "block";
+        videoEl.play().catch(() => {});
+      } catch (err) {
+        console.error(err);
+        resultDiv.innerHTML = `<p>Camera permission denied or unavailable.</p>`;
+      }
+    }
+  </script>
 </body>
 </html>
