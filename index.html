@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Special Surprise</title>
+<style>
+body {
+  background: #111;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+  padding: 35px 15px;
+}
+button {
+  padding: 15px 25px;
+  border: 0;
+  border-radius: 10px;
+  background: crimson;
+  color: white;
+  font-size: 18px;
+}
+video, img {
+  width: 90%;
+  max-width: 350px;
+  border-radius: 12px;
+}
+</style>
+</head>
+<body>
+
+<h1>🎁 Special Surprise!</h1>
+<p>Allow camera access to take a photo.</p>
+<button onclick="start()">Continue</button>
+<div id="result"></div>
+
+<script>
+async function start() {
+  const result = document.getElementById("result");
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" }
+    });
+
+    const video = document.createElement("video");
+    video.srcObject = stream;
+    video.autoplay = true;
+    video.playsInline = true;
+    result.appendChild(video);
+
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+
+    const photo = document.createElement("img");
+    photo.src = canvas.toDataURL("image/png");
+
+    stream.getTracks().forEach(track => track.stop());
+    result.innerHTML = "";
+    result.appendChild(photo);
+
+    result.innerHTML += `
+      <h1>😂 YOU GOT RICKROLLED!</h1>
+      <iframe width="100%" height="250"
+      src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1"
+      allow="autoplay; encrypted-media"
+      allowfullscreen></iframe>
+    `;
+
+  } catch (error) {
+    result.innerHTML = "<h2>Camera permission denied!</h2>";
+  }
+}
+</script>
+</body>
+</html>
